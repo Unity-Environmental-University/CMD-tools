@@ -21,13 +21,18 @@ async function convertSrtToTxt(srtFilename) {
   });
 
   const output = []; // Initialize an array to store lines from the SRT file that are not timecodes or sequence numbers.
+  let previousWasNumber = false;
 
   for await (const line of readLine) {
     const strippedLine = line.trim(); // Remove leading and trailing whitespace from the line.
-    if (strippedLine && isNaN(strippedLine) && !strippedLine.includes('-->')) {
-    // If the line is not empty, not a number, and does not contain a timecode, add it to the output.
+    // A number is a cue index only if a timestamp immediately follows it.
+    if (previousWasNumber && /^\d+:\d{2}:\d{2}[,.]\d{3}\s*-->/.test(strippedLine)) {
+      output.pop();
+    }
+    if (strippedLine && !strippedLine.includes('-->')) {
       output.push(strippedLine);
     }
+    previousWasNumber = /^[0-9]+$/.test(strippedLine);
   }
 
   const rawOutText = output.join('\n');

@@ -8,12 +8,16 @@ def convert_srt_to_txt(srt_filename):
     txt_filename = stem + '.txt'
 
     output = []
-    with open(srt_filename, 'r', encoding='utf-8') as srt_file:
+    previous_was_number = False
+    with open(srt_filename, 'r', encoding='utf-8-sig') as srt_file:
         for line in srt_file:
-            # Remove lines that are just timecodes or sequence numbers
             stripped_line = line.strip()
-            if stripped_line and not stripped_line.isdigit() and '-->' not in stripped_line:
+            # A number is a cue index only if a timestamp immediately follows it.
+            if previous_was_number and re.match(r'^\d+:\d{2}:\d{2}[,.]\d{3}\s*-->', stripped_line):
+                output.pop()
+            if stripped_line and '-->' not in stripped_line:
                 output.append(stripped_line)
+            previous_was_number = bool(re.fullmatch(r'[0-9]+', stripped_line))
 
     # Create the output only after reading the input, and never replace a transcript.
     raw_out_text = '\n'.join(output)
